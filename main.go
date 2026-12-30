@@ -149,7 +149,7 @@ func main() {
 		}
 		printCompletion(args[1])
 	case "__candidates":
-		printCandidates(entries)
+		printCandidates(entries, args[1:])
 	default:
 		term := normalize(strings.Join(args, " "))
 		if e := find(entries, term); e != nil {
