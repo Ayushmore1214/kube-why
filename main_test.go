@@ -211,6 +211,20 @@ func TestParseSectionsSplitsOnHeadings(t *testing.T) {
 	}
 }
 
+func TestListCompletion(t *testing.T) {
+	entries := []entry{
+		{pack: "helm", slug: "first"},
+		{pack: "docker", slug: "second"},
+		{pack: "helm", slug: "third"},
+	}
+	if got := strings.Join(candidateNames(entries, "list"), ","); got != "docker,helm" {
+		t.Errorf("list candidates = %q, want docker,helm", got)
+	}
+	if got := candidateNames(entries, "list", "helm"); len(got) != 0 {
+		t.Errorf("unexpected candidates after a pack: %v", got)
+	}
+}
+
 func TestCandidateNamesCoversEverySlugAndSubcommand(t *testing.T) {
 	entries, err := loadEntries()
 	if err != nil {

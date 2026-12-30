@@ -147,6 +147,10 @@ kube-why completion zsh > "${fpath[1]}/_kube-why"
 kube-why completion fish > ~/.config/fish/completions/kube-why.fish
 ```
 
+Type `kube-why list`, a space, then Tab to complete a pack name instead of
+an entry slug. If you installed an older script, regenerate it and load
+the new version in your shell.
+
 Completions are looked up live (`kube-why __candidates`) rather than baked
 into the script at install time, so they stay correct as new entries get
 added without needing to regenerate anything.

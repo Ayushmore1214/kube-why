@@ -10,12 +10,19 @@ import (
 // show up in completion candidates alongside every entry's slug.
 var subcommands = []string{"list", "random", "lint", "scan", "completion", "help", "version"}
 
-// candidateNames returns every reserved subcommand plus every entry's slug,
-// sorted. Shell completion scripts fetch this at completion time
+// candidateNames uses the complete words before the cursor, excluding
+// the executable. Shell completion scripts fetch this at completion time
 // (`kube-why __candidates`) rather than a static list baked in at install
 // time, so completions stay correct as packs grow without the completion
 // script itself needing to change.
-func candidateNames(entries []entry) []string {
+func candidateNames(entries []entry, words ...string) []string {
+	if len(words) > 0 && words[0] == "list" {
+		if len(words) == 1 {
+			return packNames(entries)
+		}
+		return nil
+	}
+
 	names := append([]string{}, subcommands...)
 	for _, e := range entries {
 		names = append(names, e.slug)
@@ -24,8 +31,8 @@ func candidateNames(entries []entry) []string {
 	return names
 }
 
-func printCandidates(entries []entry) {
-	for _, n := range candidateNames(entries) {
+func printCandidates(entries []entry, words []string) {
+	for _, n := range candidateNames(entries, words...) {
 		fmt.Println(n)
 	}
 }
@@ -50,7 +57,7 @@ const bashCompletion = `# kube-why bash completion
 _kube_why_complete() {
     local cur candidates
     cur="${COMP_WORDS[COMP_CWORD]}"
-    candidates="$(kube-why __candidates 2>/dev/null)"
+    candidates="$(kube-why __candidates "${COMP_WORDS[@]:1:COMP_CWORD-1}" 2>/dev/null)"
     COMPREPLY=($(compgen -W "${candidates}" -- "${cur}"))
 }
 complete -F _kube_why_complete kube-why
@@ -61,7 +68,7 @@ const zshCompletion = `#compdef kube-why
 # Install: kube-why completion zsh > "${fpath[1]}/_kube-why"
 _kube_why() {
     local -a candidates
-    candidates=(${(f)"$(kube-why __candidates 2>/dev/null)"})
+    candidates=(${(f)"$(kube-why __candidates "${(@)words[2,CURRENT-1]}" 2>/dev/null)"})
     _describe 'kube-why' candidates
 }
 _kube_why
@@ -70,7 +77,8 @@ _kube_why
 const fishCompletion = `# kube-why fish completion
 # Install: kube-why completion fish > ~/.config/fish/completions/kube-why.fish
 function __kube_why_candidates
-    kube-why __candidates 2>/dev/null
+    set -l words (commandline -opc)
+    kube-why __candidates $words[2..-1] 2>/dev/null
 end
 complete -c kube-why -f -a '(__kube_why_candidates)'
 `
